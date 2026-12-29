@@ -185,7 +185,7 @@ class Tunnel(threading.Thread):
         if "more than one" in err:
             return "Several Android devices connected. Unplug the others."
         if "no devices" in err or "not found" in err:
-            return "No phone on USB (or USB debugging is off)."
+            return "No phone on USB. Check USB debugging and the USB driver (README)."
         return f"adb: {err.splitlines()[-1] if err else 'error'}"
 
 

@@ -17,9 +17,9 @@ penpad/
     └── make_icon.py               redraws penpad.ico
 ```
 
-Requirements: Windows 10 or 11, [uv](https://docs.astral.sh/uv/) (runs Python), an Android 11+ phone with an **active** stylus (S Pen, USI pen and similar). Passive rubber-tip styluses register as fingers and are ignored.
+Requirements: 64-bit Windows 10 or 11, the phone maker's USB driver (for Samsung: [Samsung USB driver](https://developer.samsung.com/android-usb-driver)), [uv](https://docs.astral.sh/uv/) (runs Python; not needed for the prebuilt exe), an Android 11+ phone with an **active** stylus (S Pen, USI pen and similar). Passive rubber-tip styluses register as fingers and are ignored.
 
-**Just want to use it?** The prebuilt files are in this repo: [`pc/dist/PenPad.exe`](pc/dist/PenPad.exe) and [`android/build/PenPad.apk`](android/build/PenPad.apk). You don't need the SDK, Python or uv; follow [Share PenPad](#share-penpad). The setup below is only for building PenPad yourself.
+**Just want to use it?** The prebuilt files are in this repo: [`pc/dist/PenPad.exe`](pc/dist/PenPad.exe) and [`android/build/PenPad.apk`](android/build/PenPad.apk). You don't need the SDK, Python or uv, but the PC does need the phone's USB driver; follow [Share PenPad](#share-penpad). The setup below is only for building PenPad yourself.
 
 ---
 
@@ -75,7 +75,7 @@ You don't need to tell `build.bat` which versions you picked. It uses the highes
 
 1. **Settings → About phone → Software information → Build number**: tap it 7 times to enable Developer options.
 2. **Settings → Developer options → USB debugging**: turn it on.
-3. Connect the phone by USB and run `adb devices`. Accept the "Allow USB debugging?" prompt on the phone and tick "Always allow".
+3. Install the phone's USB driver on the PC if it isn't there yet (see [Share PenPad, On the PC](#on-the-pc)). Connect the phone by USB and run `adb devices`. Accept the "Allow USB debugging?" prompt on the phone and tick "Always allow".
 4. Samsung: turn off **Air command** (Settings → Advanced features → S Pen), otherwise it captures the pen button.
 
 ---
@@ -185,7 +185,7 @@ cd pc
 
 This produces `pc\dist\PenPad.exe`, a single file that runs without Python or uv; copy it anywhere. uv fetches PyInstaller for the build and doesn't install it. Rebuild after changing `penpad_gui.py` or `penpad_server.py`.
 
-`adb` from your platform-tools is packed into the exe too, so it also works on PCs without the Android SDK. On such a PC it's copied to `%LOCALAPPDATA%\PenPad\adb` on first start. If the PC has its own adb (Android SDK, or `adb` on PATH), PenPad uses that one instead, because two different adb versions keep restarting each other.
+`adb` from your platform-tools is packed into the exe too, so it also works on PCs without the Android SDK. On such a PC it's copied to `%LOCALAPPDATA%\PenPad\adb` on first start. If the PC has its own adb (Android SDK, or `adb` on PATH), PenPad uses that one instead, because two different adb versions keep restarting each other. The phone's USB driver is not included; see [Share PenPad](#on-the-pc).
 
 Some antivirus programs flag new PyInstaller exes they haven't seen before. If yours does, allow it or use `uv run --no-project pc\penpad_gui.py` instead.
 
@@ -193,12 +193,25 @@ To change the icon, edit `make_icon.py` (and `android\res\drawable\ic_launcher_f
 
 ## Share PenPad
 
-Send two files: `pc\dist\PenPad.exe` and `android\build\PenPad.apk`. The other person needs no SDK, Python or uv, only:
+Send two files: `pc\dist\PenPad.exe` and `android\build\PenPad.apk`. The other person needs no SDK, Python, uv or separate adb, but the PC does need a USB driver for the phone.
 
-1. An Android 11+ phone with an active stylus (see Requirements).
-2. On the phone: open the APK and allow installing apps from that source when asked. Play Protect may warn about an unknown app; choose to install anyway.
-3. USB debugging, as in [One-time setup (phone)](#one-time-setup-phone), steps 1, 2 and 4. Instead of `adb devices` in step 3, plug the phone in with PenPad.exe running and accept the prompt on the phone.
-4. Then [Use it](#use-it) as usual.
+### On the PC
+
+1. 64-bit Windows 10 or 11.
+2. Install the phone's USB driver (needs administrator rights). Without it, Windows may still show the phone's files, but PenPad can't reach the phone and stays on "No phone on USB".
+   - **Samsung**: [Samsung Android USB Driver for Windows](https://developer.samsung.com/android-usb-driver). Run the installer.
+   - **Google (Pixel, Nexus)**: [Google USB Driver](https://developer.android.com/studio/run/win-usb). It's a zip; the page explains how to install it through Device Manager.
+   - **Other brands**: some work without an extra driver. If PenPad doesn't find the phone, get the driver from the [manufacturer list](https://developer.android.com/studio/run/oem-usb).
+3. Unplug the phone and plug it back in, with a USB cable that carries data (some only charge).
+4. Copy `PenPad.exe` anywhere and start it; there is nothing to install. If Windows SmartScreen warns about an unknown app, choose **More info → Run anyway** (the exe isn't signed).
+
+### On the phone
+
+1. You need an Android 11+ phone with an active stylus (see Requirements).
+2. Open the APK and allow installing apps from that source when asked. Play Protect may warn about an unknown app; choose to install anyway.
+3. Turn on USB debugging, as in [One-time setup (phone)](#one-time-setup-phone), steps 1, 2 and 4. Instead of `adb devices` in step 3, plug the phone in with PenPad.exe running and accept the prompt on the phone.
+
+Then [Use it](#use-it) as usual.
 
 Updates you send later install over the old app, as long as you build them with the same `debug.keystore`.
 
@@ -224,7 +237,7 @@ Higher latency and occasional jitter, but no cable:
 | "Python was not found" during build | uv isn't installed or isn't on PATH, so `build.bat` fell back to the `python` command, which here is only a Microsoft Store shortcut. Install uv (step 1), then restart the terminal (or VS Code). |
 | `uv` "is not recognized" | Install it (step 1), then open a new terminal. In VS Code, quit all windows and restart. |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | It was signed with a different key. Uninstall PenPad from the phone and install again. |
-| Window stays on "Waiting for the phone…" | Read the line under it. "No phone on USB": check the cable and USB debugging. "Accept the USB debugging prompt": look at the phone. "adb not found": you're running `penpad_gui.py` without platform-tools; install them (step 3) or use `PenPad.exe`. Then open PenPad on the phone. |
+| Window stays on "Waiting for the phone…" | Read the line under it. "No phone on USB": check the cable and USB debugging, and that the phone's [USB driver](#on-the-pc) is installed on the PC. "Accept the USB debugging prompt": look at the phone. "adb not found": you're running `penpad_gui.py` without platform-tools; install them (step 3) or use `PenPad.exe`. Then open PenPad on the phone. |
 | Terminal server never prints `connected` | Run `adb reverse --list`. If it's empty, run `adb reverse tcp:47300 tcp:47300`. |
 | Connected, but the pen does nothing | The stylus is passive (reports as a finger), or another screen is selected than the one you're watching. Use **Identify screens**. |
 | Cursor lands in the wrong place | Check the selected screen or region. For `--target` / `TARGET`, use physical pixels (unaffected by Windows display scaling); **Select region…** in the window does this for you. |
